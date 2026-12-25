@@ -82,7 +82,7 @@ function found(text){
   stopScan();S.card=c;S.view="song";S.state="load";S.shown=false;msg("");draw();play(c);
 }
 
-function waitForTap(){clearTimeout(timer);timer=setTimeout(()=>{if(S.view==="song"&&S.state==="load"){S.state="tap";draw();}},2500);}
+function waitForTap(ms){clearTimeout(timer);timer=setTimeout(()=>{if(S.view==="song"&&S.state==="load"){S.state="tap";draw();}},ms||2500);}
 function fail(t){clearTimeout(timer);S.state="error";msg(t,true);draw();}
 async function play(c){
   busy=true;
@@ -100,6 +100,7 @@ async function play(c){
       onStateChange:e=>{
         if(S.view!=="song"){if(e.data===1)player.pauseVideo();return;}
         if(e.data===1){clearTimeout(timer);S.state="play";msg("");draw();}
+        else if(e.data===3&&S.state!=="play"&&S.state!=="pause"){S.state="load";draw();waitForTap(10000);} // puffert noch
         else if((e.data===2||e.data===0)&&S.state==="play"){S.state="pause";draw();}
       },
       onError:()=>{if(S.view==="song")fail("Dieses Video lässt sich hier nicht abspielen. Nimm eine andere Karte oder zeige die Lösung mit dem YouTube-Link.");}

@@ -17,6 +17,10 @@
 /* Der erste Start muss auf iPhone und iPad ein Tippen im YouTube-Player selbst sein. */
 .cover.through{pointer-events:none}
 .cover.through b{position:absolute;bottom:18px}
+/* Rand sperren: dort liegen im Player Titel, Teilen und YouTube-Link. */
+.cover.through::before,.cover.through::after{content:"";position:absolute;left:0;right:0;height:28%;pointer-events:auto}
+.cover.through::before{top:0}
+.cover.through::after{bottom:0}
 .answer{border-radius:22px;padding:18px;background:var(--surface);border:1px solid var(--line);text-align:center}
 .answer strong{display:block;font-family:var(--display);font-size:2.2rem;color:var(--accent);line-height:1.2}
 .song [hidden]{display:none!important}
