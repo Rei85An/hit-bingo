@@ -1,13 +1,12 @@
-// Antwortet sofort aus dem Speicher und holt im Hintergrund die neue Fassung.
-// Eine Änderung erscheint damit beim zweiten Öffnen danach, und offline läuft alles weiter.
+// Holt zuerst die aktuelle Fassung aus dem Netz. Ohne Netz oder bei langsamer Verbindung kommt sie aus dem Speicher.
 const PREFIX = "hit-bingo-";
-const CACHE = PREFIX + "v1";
+const CACHE = PREFIX + "v2";
 const FILES = ["./", "manifest.webmanifest", "song.css", "song.js", "karten.json",
   "vendor/qr-scanner.umd.min.js", "vendor/qr-scanner-worker.min.js", "fonts/unbounded.woff2", "fonts/figtree.woff2",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {
@@ -26,5 +25,7 @@ self.addEventListener("fetch", e => {
     return res;
   });
   e.waitUntil(fresh.catch(() => {}));
-  e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(hit => hit || fresh));
+  const saved = () => caches.open(CACHE).then(c => c.match(key));
+  const late = new Promise(ok => setTimeout(ok, 2500)).then(saved);
+  e.respondWith(Promise.race([fresh, late.then(hit => hit || fresh)]).catch(() => saved().then(hit => hit || Response.error())));
 });

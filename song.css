@@ -27,3 +27,8 @@
 .songmsg{text-align:center;color:var(--muted)}
 .songmsg.err{color:var(--fg);font-weight:600}
 body.hasbonus .song{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+.songcat{border-radius:16px;padding:12px 16px;color:var(--ink);text-align:center}
+.songcat b{display:block;font-family:var(--display);font-size:1.15rem;line-height:1.25}
+.songcat span{font-size:.92rem;font-weight:500}
+.song:has(.songcat:not([hidden])) .cam{max-height:48vh}
+body.hasbonus .sheet>div{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}

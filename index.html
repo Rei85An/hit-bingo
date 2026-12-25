@@ -104,6 +104,7 @@ body.hasbonus .app{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .stage,.btn,.chip,.lamp,.pop,.bonusbar{-webkit-user-select:none;user-select:none}
 .install{text-align:center;font-size:.85rem;color:var(--muted)}
 @media (max-width:480px){.bonusbar .bx{display:none}}
+.opt,.opt.panel{flex-direction:row}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .switch{appearance:none;width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--fg);transition:transform .2s}
@@ -174,6 +175,7 @@ function sane(){
   if(!Array.isArray(C.cats)||C.cats.length!==5)C.cats=PRESETS.A.slice();
   C.cats=C.cats.map((id,i)=>byId(id)?id:PRESETS.A[i]);
   if(typeof C.bonusOn!=="boolean")C.bonusOn=true;
+  if(typeof C.auto!=="boolean")C.auto=true;
   if(!(C.rule>=0&&C.rule<BONUS.length)){C.rule=Math.floor(Math.random()*BONUS.length);saveC();}
 }
 const standalone=navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches;
@@ -262,6 +264,7 @@ function spin(){
   if(disco.spinning||ui.pop!=null)return;
   beep(1,.01,.0001);lock();
   const btn=document.getElementById("spinbtn");if(btn)btn.disabled=true;
+  if(C.auto)HitSong.prepare();
   const target=Math.floor(Math.random()*5);
   let cur=disco.active<0?Math.floor(Math.random()*5):disco.active;
   const steps=(reduce()?5:15)+((target-cur-1+10)%5)+1;
@@ -271,7 +274,7 @@ function spin(){
     cur=(cur+1)%5;k++;setLamp(cur);beep(500+cur*90,.06,.12);
     disco.speed=Math.max(.8,7*(1-k/steps));
     if(k<steps){const f=k/steps;setTimeout(next,55+520*f*f*f);}
-    else{disco.spinning=false;beep(990,.3);setTimeout(()=>{ui.pop=target;renderPop();const b=document.getElementById("spinbtn");if(b)b.disabled=false;},700);}
+    else{disco.spinning=false;beep(990,.3);setTimeout(()=>{ui.pop=target;renderPop();if(C.auto)popTimer=setTimeout(closePop,AUTO_MS);const b=document.getElementById("spinbtn");if(b)b.disabled=false;},700);}
   };
   next();
 }
@@ -306,11 +309,21 @@ function reroll(){
     else{C.rule=r;saveC();bar.classList.remove("rolling");renderBonus();beep(990,.25);}};
   tickR();
 }
+/* Mit Automatik folgt auf die Kategorie der Scanner, per Zeitablauf oder sofort beim Antippen. */
+const AUTO_MS=3000;
+let popTimer=0;
+function closePop(){
+  if(ui.pop==null)return;
+  clearTimeout(popTimer);
+  const i=ui.pop,c=byId(C.cats[i]);
+  ui.pop=null;renderPop();
+  if(C.auto)HitSong.scanFor({n:c.n,q:c.q,col:COL[i],sym:SYM[i]});
+}
 function renderPop(){
   if(ui.pop==null){poplayer.innerHTML="";return;}
   const i=ui.pop,c=byId(C.cats[i]);
   poplayer.innerHTML=`<div class="pop" data-act="closepop" role="dialog" aria-modal="true" aria-label="Kategorie">
-    <div class="popcard" style="--cc:${COL[i]}"><span class="sym">${SYM[i]}</span><h2>${esc(c.n)}</h2>${c.q?`<p>${esc(c.q)}</p>`:""}<small>Tippen, um zurückzugehen</small></div></div>`;
+    <div class="popcard" style="--cc:${COL[i]}"><span class="sym">${SYM[i]}</span><h2>${esc(c.n)}</h2>${c.q?`<p>${esc(c.q)}</p>`:""}<small>${C.auto?"Gleich öffnet sich der Scanner. Tippen geht schneller.":"Tippen, um zurückzugehen"}</small></div></div>`;
 }
 function renderSheet(){
   if(!ui.sheet){layer.innerHTML="";return;}
@@ -321,6 +334,7 @@ function renderSheet(){
     <div class="sheethead"><h2>Kategorien</h2><button class="chip" data-act="close">Fertig</button></div>
     <div class="sides">${["A","B"].map(k=>`<button class="side" data-act="preset" data-v="${k}" aria-pressed="${isPreset(k)}"><b>${PRESET_NAMES[k]}</b><span class="small muted">Wie Seite ${k} im Original</span></button>`).join("")}</div>
     <div class="plist">${C.cats.map((id,i)=>`<label class="catrow" for="cat${i}"><i style="background:${COL[i]}">${SYM[i]}</i><select id="cat${i}" data-cat="${i}" aria-label="Kategorie ${i+1}">${opts(id)}</select></label>`).join("")}</div>
+    <label class="opt panel" for="auto-on"><span><b>Automatisch scannen</b><br><span class="small muted">Nach dem Drehen öffnet sich der Scanner für die Hitster-Karte von selbst.</span></span><input type="checkbox" class="switch" id="auto-on"${C.auto?" checked":""}></label>
     <label class="opt panel" for="bonus-on"><span><b>Bonus-Kästchen</b><br><span class="small muted">Zeigt unten die ausgeloste Bonus-Regel für die Bonus-Karten an.</span></span><input type="checkbox" class="switch" id="bonus-on"${C.bonusOn?" checked":""}></label>
     <div class="panel"><h3>Eigene Kategorie anlegen</h3>
       <label class="field" for="own-n">Name<input id="own-n" maxlength="32" placeholder="z. B. Filmsong?"></label>
@@ -338,7 +352,7 @@ document.addEventListener("click",e=>{
   const t=e.target.closest("[data-act]");if(!t)return;
   switch(t.dataset.act){
     case "spin":spin();break;
-    case "closepop":ui.pop=null;renderPop();break;
+    case "closepop":closePop();break;
     case "askreroll":ui.ask=true;renderBonus();break;
     case "noreroll":ui.ask=false;renderBonus();break;
     case "reroll":reroll();break;
@@ -362,11 +376,12 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="bonus-on"){C.bonusOn=t.checked;saveC();renderBonus();return;}
+  if(t.id==="auto-on"){C.auto=t.checked;saveC();if(!C.auto)HitSong.clearCat();return;}
   if(t.dataset.cat!=null){const i=+t.dataset.cat,v=t.value,j=C.cats.indexOf(v);if(j>=0&&j!==i)C.cats[j]=C.cats[i];C.cats[i]=v;saveC();renderSheet();}
 });
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){if(ui.pop!=null){ui.pop=null;renderPop();}else if(ui.sheet){ui.sheet=false;render();}}
-  else if((e.key===" "||e.key==="Enter")&&ui.pop!=null){e.preventDefault();ui.pop=null;renderPop();}
+  if(e.key==="Escape"){if(ui.pop!=null)closePop();else if(ui.sheet){ui.sheet=false;render();}}
+  else if((e.key===" "||e.key==="Enter")&&ui.pop!=null){e.preventDefault();closePop();}
 });
 
 /* ---------- boot ---------- */

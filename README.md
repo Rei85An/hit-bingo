@@ -2,7 +2,7 @@
 
 Diskokugel für die Bingo-Runde: lost Kategorie und Bonus-Regel aus. Läuft im Browser, ohne Anmeldung und nach dem ersten Öffnen auch offline.
 
-„Karte scannen“ liest den QR-Code einer deutschen Hitster-Karte und spielt den Song über YouTube ab. Dafür sind Kamera und Internet nötig. Die Lösung bleibt verdeckt, bis man sie aufdeckt.
+Nach dem Drehen öffnet sich der Scanner automatisch (abschaltbar unter „Kategorien“). „Karte scannen“ liest den QR-Code einer deutschen Hitster-Karte und spielt den Song über YouTube ab. Dafür sind Kamera und Internet nötig. Die Lösung bleibt verdeckt, bis man sie aufdeckt.
 
 **Auf iPhone oder iPad installieren:** Seite in Safari öffnen, „Teilen“ antippen, „Zum Home-Bildschirm“ wählen.
 
